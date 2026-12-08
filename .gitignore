@@ -1,5 +1,7 @@
-target/
+build/
+**/build/
+.gradle/
+.kotlin/
 *.iml
 .idea/
 .DS_Store
-.flattened-pom.xml

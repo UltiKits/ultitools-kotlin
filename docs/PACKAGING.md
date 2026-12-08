@@ -25,21 +25,39 @@ its own JAR.
 
 ## What a module author does
 
-A module using Maven shades the library and the standard library into the module JAR:
+A module using the Gradle plugin gets the library as an `implementation` dependency:
 
-```xml
-<dependency>
-    <groupId>com.ultikits</groupId>
-    <artifactId>ultitools-kotlin</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-</dependency>
+```kotlin
+plugins {
+    id("com.ultikits.kotlin") version "0.2.0"
+}
 ```
 
-`kotlin-stdlib` arrives transitively; include it in the shaded artifact along with
-`ultitools-kotlin`. The framework API remains `provided`, exactly as before.
+The plugin adds `ultitools-kotlin` and its coroutine dependency; `kotlin-stdlib` arrives
+transitively. Shade the library and the standard library into the module JAR. The framework API
+(UltiTools-API and Paper) stays `compileOnly`, exactly as before.
+
+A module that does not use the plugin adds the dependency directly:
+
+```kotlin
+implementation("com.github.UltiKits.ultitools-kotlin:ultitools-kotlin:0.2.0")
+```
 
 An external plugin may instead declare the runtime in Paper's `libraries:` and shade only the
 library, but then that plugin owns the Kotlin version for its own loader.
+
+## Helper layer and all-open
+
+The Kotlin-first helpers and the DSL (`ext/`, `KotlinModule`, `ModuleCoroutineScope`) ship inside
+the same JAR and add no dependency: they use `kotlin-stdlib`, the existing coroutine dependency,
+Paper's compileOnly API and JDK reflection. They deliberately avoid `kotlin-reflect`, which would add
+several megabytes to every module that shades the library, so a consumer shades the same artifacts
+as before.
+
+The Gradle plugin and the KSP processor are **build-time tools**. They are not shaded into the
+module: the plugin runs in Gradle's plugin classpath, and the processor runs in KSP's. all-open is a
+compiler plugin applied by the build (`docs/USAGE.md`, "Build setup: all-open" or the Gradle plugin);
+it changes the compiled bytecode only and adds nothing to the shaded runtime.
 
 ## Do not relocate `kotlin.*`
 

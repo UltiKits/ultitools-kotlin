@@ -63,7 +63,7 @@ subclass whose copied constructor no longer carries the synthetic flag.
   from the candidates, so the real one is selected).
 - Not covered: a module main class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as
   an `object`. Those are instantiated outside the bean container and are documented limitations;
-  the compile-time checks can flag them in a test.
+  the checks can flag them in a test.
 - Not covered: `@Autowired` constructor/method injection. That is a framework issue independent of
   Kotlin and is tracked separately in the core.
 

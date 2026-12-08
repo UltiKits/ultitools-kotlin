@@ -6,6 +6,7 @@ import com.ultikits.ultitools.kotlin.KotlinMetadata
 import com.ultikits.ultitools.kotlin.checks.KotlinCheckFinding
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
+import kotlin.reflect.KClass
 
 /**
  * Diagnostics for Kotlin classes that ask the framework for AOP advice.
@@ -15,6 +16,10 @@ import java.lang.reflect.Modifier
  * AOP. A `suspend` function is additionally unresumable by an interceptor. The core reports both
  * cases in its own wording; this library reports them with the Kotlin remedy (`open class`,
  * `open fun` or the `all-open` compiler plugin) so a module author knows what to write.
+ *
+ * The all-open recipe for Maven is in `docs/USAGE.md` under "Build setup: all-open"; with it
+ * applied the compiled class and method are no longer final, and this check passes without an
+ * `open` keyword in the source.
  *
  * These findings are advisory: the library does not change how the framework proxies a class.
  */
@@ -45,7 +50,8 @@ object AopDiagnostics {
                 type.name,
                 "the class is a Kotlin class, and Kotlin classes are final by default, so no proxy can be generated",
                 "declare it 'open class ${type.simpleName}', or apply the Kotlin all-open compiler plugin with " +
-                    "this framework's AOP annotations as marker annotations",
+                    "this framework's AOP annotations as marker annotations (see docs/USAGE.md, " +
+                    "\"Build setup: all-open\")",
             )
         }
         for (method in annotatedMethods) {
@@ -69,6 +75,16 @@ object AopDiagnostics {
         }
         return findings
     }
+
+    /**
+     * Kotlin-first overload of [check].
+     */
+    fun check(type: KClass<*>): List<KotlinCheckFinding> = check(type.java)
+
+    /**
+     * Checks every class in [types], preserving input order.
+     */
+    fun check(vararg types: KClass<*>): List<KotlinCheckFinding> = types.flatMap { check(it) }
 
     /**
      * Checks every class in [types], preserving input order.

@@ -2,20 +2,39 @@
 
 ## Matrix
 
-| ultitools-kotlin | UltiTools-API | Kotlin | Java | Notes |
-|---|---|---|---|---|
-| 0.1.x checks and coroutine bridges | 7.4.0+ | 2.5 | 25 | CI runs the suite against both 7.4.0 and 7.5.0-SNAPSHOT |
-| 0.1.x runtime extension | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | 25 | Pending the framework interface (issue #1) |
+| ultitools-kotlin | UltiTools-API | Kotlin | Gradle | KSP | Java | Notes |
+|---|---|---|---|---|---|---|
+| 0.2.x library | 7.4.0+ | 2.5 | 8.14 – 9.8.1 | — | 25 | CI runs the suite against both 7.4.0 and 7.5.0-SNAPSHOT |
+| 0.2.x Gradle plugin | 7.4.0+ | 2.5 (pinned by the plugin) | 8.14 – 9.8.1 | 2.3.15 (bundled) | 25 | Adds Kotlin, all-open, dependencies and the optional KSP checks |
+| 0.2.x KSP processor | 7.4.0+ | 2.5 | 8.14 – 9.8.1 | 2.3.15 | 25 | Compile-time counterpart of the runtime checks |
+| 0.1.x checks | 7.4.0+ | 2.5 | n/a (Maven build) | — | 25 | Superseded by 0.2.x |
+| 0.1.x / 0.2.x runtime extension | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | — | — | 25 | Pending the framework interface (issue #1) |
 
-The compile-target snapshot is `7.5.0-SNAPSHOT`; the `-Pframework-7.4.0` profile runs the same suite against the released 7.4.0 artifact.
+The compile-target snapshot is `7.5.0-SNAPSHOT`; the `-PultitoolsVersion=7.4.0` Gradle property runs
+the same suite against the released 7.4.0 artifact.
+
+## Artifacts
+
+The Gradle build publishes three artifacts from one repository:
+
+| Coordinate (Maven Central convention) | Purpose |
+|---|---|
+| `com.ultikits:ultitools-kotlin:0.2.0` | runtime library, helpers and checks |
+| `com.ultikits:ultitools-kotlin-gradle-plugin:0.2.0` | `com.ultikits.kotlin` plugin |
+| `com.ultikits:ultitools-kotlin-ksp:0.2.0` | KSP processor |
+
+`0.2.x` tags are published through JitPack. JitPack publishes a multi-module Gradle project under
+`com.github.UltiKits.ultitools-kotlin:<artifact>:<tag>`; the first tagged build is the source of
+truth for the exact coordinate, and the README/RELEASING notes are updated from it. The old
+single-module coordinate `com.github.UltiKits:ultitools-kotlin:0.1.0` stays available for 0.1.x
+consumers.
 
 ## Distribution
 
-`0.1.x` tags are published through JitPack as `com.github.UltiKits:ultitools-kotlin:<tag>`. The
-organization coordinate `com.ultikits:ultitools-kotlin` on Maven Central is reserved for the point
-where the runtime interface is final. The extension implementation will be released
-against the framework version that contains `BeanInstantiationExtension`; the README matrix is
-updated when that version is known.
+The Gradle plugin is resolved from JitPack through a `pluginManagement` `eachPlugin` mapping (see
+README); once the project moves to Maven Central it uses the plain plugin marker. The KSP processor
+is an ordinary `ksp(...)` dependency. The organization coordinate on Maven Central is reserved for
+the point where the runtime interface is final.
 
 ## What the versions mean
 
@@ -25,27 +44,46 @@ updated when that version is known.
 - A framework release does not wait for this library, and this library does not block a framework
   release.
 
-## Kotlin
+## Kotlin and Gradle
 
 The library is compiled with Kotlin 2.5.0 and publishes Kotlin metadata from that compiler. A
 consumer compiling against it needs a Kotlin compiler that can read that metadata (2.5 or newer).
-The `kotlin-stdlib` dependency is normal Maven scope and is not shaded.
+The `kotlin-stdlib` dependency is a normal API dependency and is not shaded.
+
+The Kotlin-first helper layer (`ext/`, `KotlinModule`, `ModuleCoroutineScope`) uses `KProperty.name`
+and JDK reflection only; it does not depend on `kotlin-reflect`. The Gradle plugin pins Kotlin 2.5.0
+through its own classpath, applies all-open itself and applies KSP 2.3.15; a consumer that needs
+another Kotlin version uses the manual setup in `docs/USAGE.md`. KSP2 is version-decoupled from the
+Kotlin compiler and requires KGP 2.2.10+ and Gradle 8.13+, both satisfied here.
 
 ## Java and Paper
 
-The framework requires Java 25 and Paper 26.3. The checks only use JDK reflection and framework
-annotations; the coroutine bridges use the framework's scheduling and data interfaces. `paper-api`
-is a test-scope dependency for the checks' tests, not a runtime dependency of the library.
+The framework requires Java 25 and Paper 26.3. The runtime checks use JDK reflection and framework
+annotations. `paper-api` is `compileOnly` (provided) because the GUI, item and command DSL name
+Paper, Adventure and Brigadier types in their signatures; it is not a runtime dependency of the
+library and consumers already provide it. `paper-api` is also a test dependency for the tests.
 
 ## Framework API surface used
 
 Only types the framework publishes as author-facing API are referenced:
 
 - `com.ultikits.ultitools.annotations.*` (`Table`, `Column`, `ConfigEntry`, `ConfigEntity`,
-  `Configuration`, `ContextEntry`, `Transactional`, `ExceptionCatch`)
-- `com.ultikits.ultitools.abstracts.UltiToolsPlugin` (type check only); `abstracts.data.BaseDataEntity`
-  appears in test fixtures, not in the library's production code
-- `com.ultikits.ultitools.scheduling.TaskContext`
-- `com.ultikits.ultitools.interfaces.DataOperator`
+  `Configuration`, `ContextEntry`, `Transactional`, `ExceptionCatch`, `Scheduled`, `PostConstruct`,
+  `PreDestroy`, `Autowired`, `command.CmdMapping`)
+- `com.ultikits.ultitools.abstracts.UltiToolsPlugin`, `AbstractConfigEntity`
+- `com.ultikits.ultitools.abstracts.data.BaseDataEntity`
+- `com.ultikits.ultitools.abstracts.command.CommandContext`
+- `com.ultikits.ultitools.abstracts.gui.declarative.*`
+- `com.ultikits.ultitools.command.BrigadierCommand`
+- `com.ultikits.ultitools.item.ItemSpec`
+- `com.ultikits.ultitools.scheduling.TaskContext`, `Scheduler`, `TaskHandle`, `Ticks`
+- `com.ultikits.ultitools.interfaces.DataOperator`, `Query`
+- `com.ultikits.ultitools.events.EventBus`, `ModuleEvent`, `EventPriority`
+- `com.ultikits.ultitools.entities.WhereCondition`, `Comparison`, `Subscription`
+- `com.ultikits.ultitools.text.Messages`, `Text`, `Arg`
+- `com.ultikits.ultitools.ui.SlotContainer`, `BindingMode`
+- `com.ultikits.ultitools.api.UltiToolsAPI` (`getEventBus()` only)
+- Paper/Adventure/Brigadier types for the DSL signatures (`Material`, `Key`, `Player`,
+  `CommandSender`, `CommandSourceStack`, `LiteralArgumentBuilder`)
 
 No framework-internal class is imported.

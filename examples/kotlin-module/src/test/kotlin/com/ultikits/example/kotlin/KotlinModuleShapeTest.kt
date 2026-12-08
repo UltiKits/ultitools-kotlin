@@ -2,26 +2,34 @@ package com.ultikits.example.kotlin
 
 import com.ultikits.ultitools.kotlin.checks.KotlinShapeAssertions
 import com.ultikits.ultitools.kotlin.diagnostics.AopDiagnostics
-import com.ultikits.ultitools.kotlin.junit.CheckKotlinShapes
+import com.ultikits.ultitools.kotlin.junit.CheckKotlinModule
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 /**
- * The example module's own shape test: the annotation runs the checks before any test method, and
- * [KotlinShapeAssertions.assertModuleValid] also inspects the module main class.
+ * The example module's own shape test.
+ *
+ * [CheckKotlinModule] runs the checks before any test method and inspects the module's
+ * `@ContextEntry` target as well; [KotlinShapeAssertions.assertModuleValid] shows the explicit call
+ * with a KClass.
  */
-@CheckKotlinShapes(KotlinExampleConfig::class, KotlinGreeting::class, KotlinGreetingService::class)
+@CheckKotlinModule(
+    KotlinExampleModule::class,
+    KotlinExampleConfig::class,
+    KotlinGreeting::class,
+    KotlinGreetingService::class,
+)
 class KotlinModuleShapeTest {
 
-    /** The module main class has no unsupported Kotlin shape. */
+    /** The module main class has no unsupported Kotlin shape, including its @ContextEntry. */
     @Test
     fun moduleMainClassIsValid() {
-        KotlinShapeAssertions.assertModuleValid(KotlinExampleModule::class.java)
+        KotlinShapeAssertions.assertModuleValid(KotlinExampleModule::class)
     }
 
-    /** The transactional service is open in both Kotlin and AOP terms. */
+    /** The transactional service is open in AOP terms through the all-open compiler plugin. */
     @Test
     fun transactionalServiceIsOpen() {
-        assertThat(AopDiagnostics.check(KotlinGreetingService::class.java)).isEmpty()
+        assertThat(AopDiagnostics.check(KotlinGreetingService::class)).isEmpty()
     }
 }

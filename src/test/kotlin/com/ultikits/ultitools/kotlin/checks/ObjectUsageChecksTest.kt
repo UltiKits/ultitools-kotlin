@@ -38,13 +38,13 @@ class ObjectUsageChecksTest {
     /** A component object is not reported. */
     @Test
     fun acceptsComponentObject() {
-        assertThat(ObjectUsageChecks.check(SupportedComponentObject::class.java)).isEmpty()
+        assertThat(ObjectUsageChecks.check(SupportedComponentObject::class)).isEmpty()
     }
 
     /** A configuration object is reported with the type and remedy. */
     @Test
     fun reportsConfigurationObject() {
-        val finding = ObjectUsageChecks.check(UnsupportedConfigurationObject::class.java).single()
+        val finding = ObjectUsageChecks.check(UnsupportedConfigurationObject::class).single()
 
         assertThat(finding.kind).isEqualTo(KotlinCheckFinding.Kind.UNSUPPORTED_OBJECT)
         assertThat(finding.render()).contains("@Configuration", "class", "no-arg constructor")
@@ -53,7 +53,7 @@ class ObjectUsageChecksTest {
     /** A configuration entity object is reported. */
     @Test
     fun reportsConfigEntityObject() {
-        val finding = ObjectUsageChecks.check(UnsupportedConfigObject::class.java).single()
+        val finding = ObjectUsageChecks.check(UnsupportedConfigObject::class).single()
 
         assertThat(finding.render()).contains("@ConfigEntity")
     }
@@ -61,7 +61,7 @@ class ObjectUsageChecksTest {
     /** A module main class object is reported without initializing the object. */
     @Test
     fun reportsModuleMainObject() {
-        val finding = ObjectUsageChecks.check(UnsupportedModuleObject::class.java).single()
+        val finding = ObjectUsageChecks.check(UnsupportedModuleObject::class).single()
 
         assertThat(finding.render()).contains("module main class")
     }
@@ -69,7 +69,7 @@ class ObjectUsageChecksTest {
     /** An object named by @ContextEntry is reported through checkModule. */
     @Test
     fun reportsObjectContextEntryTarget() {
-        val finding = ObjectUsageChecks.checkModule(ModuleWithObjectContextEntry::class.java).single()
+        val finding = ObjectUsageChecks.checkModule(ModuleWithObjectContextEntry::class).single()
 
         assertThat(finding.kind).isEqualTo(KotlinCheckFinding.Kind.UNSUPPORTED_OBJECT)
         assertThat(finding.render()).contains("@ContextEntry", "object declaration")

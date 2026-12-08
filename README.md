@@ -8,11 +8,13 @@ framework so the core stays Kotlin-free. The direction is recorded in
 
 ## Status
 
-`0.1.0` provides the checks, diagnostics, JUnit bridge and coroutine bridges. The runtime integration
-is waiting for the framework's single extension point,
-`BeanInstantiationExtension`, planned for UltiTools-API 7.5.0. Until that interface ships:
+`0.2.0` provides the runtime checks, diagnostics, JUnit bridge, coroutine bridges, the Kotlin-first
+helper layer, a Gradle plugin and KSP compile-time checks. The runtime integration is waiting for the
+framework's single extension point, `BeanInstantiationExtension`, planned for UltiTools-API 7.5.0.
+Until that interface ships:
 
-- the compile-time checks, diagnostics and coroutine bridges in this repository are usable as a library and in tests;
+- the checks, helpers, coroutine bridges and the Gradle/KSP tooling in this repository are usable as a
+  library and in builds;
 - the `BeanInstantiationExtension` implementation is documented in [`docs/RUNTIME.md`](docs/RUNTIME.md)
   and tracked in [#1](https://github.com/UltiKits/ultitools-kotlin/issues/1); it will be added once
   the interface is on the framework's main line;
@@ -24,72 +26,126 @@ is waiting for the framework's single extension point,
 |---|---|---|
 | Kotlin declaration detection | `KotlinMetadata` | `object` instances, default-argument bridge constructors, `suspend` methods, delegated and final fields |
 | Entity shape checks | `EntityShapeChecks` | A Kotlin `@Table` entity needs mutable `var` columns, no delegated backing field and a usable no-arg constructor |
-| Config shape checks | `ConfigShapeChecks` | Flags `@ConfigEntry` properties that compile to final fields or delegate backing fields |
+| Config shape checks | `ConfigShapeChecks` | Flags `@ConfigEntry` properties that compile to final fields or delegate backing fields; only configuration classes are inspected |
 | AOP diagnostics | `AopDiagnostics` | Explains Kotlin's final-by-default rule and refuses `suspend` advice with a readable finding |
+| Suspend callback diagnostics | `SuspendCallbackChecks` | `suspend` methods the framework invokes reflectively (`@CmdMapping`, `@Scheduled`, `@PostConstruct`, `@PreDestroy`, `@Autowired`) |
 | Object usage checks | `ObjectUsageChecks` | Reports `object` module main classes, `@ConfigEntity` and `@Configuration`, which the container extension cannot serve; component objects are accepted |
-| Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes and fails with all findings; `assertModuleValid` also inspects the `@ContextEntry` target |
-| JUnit 5 bridge | `@CheckKotlinShapes` + `KotlinShapeExtension` | Declarative shape verification for a test class; JUnit API is a provided dependency |
+| Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes; a module class is checked together with its `@ContextEntry` target |
+| Compile-time checks | `ultitools-kotlin-ksp` | The same shape rules as a KSP processor, so a Gradle build fails on the declaration instead of a test |
+| Gradle plugin | `com.ultikits.kotlin` | Applies Kotlin JVM and all-open, adds framework/Paper dependencies, and wires the optional KSP checks |
+| JUnit 5 bridge | `@CheckKotlinShapes`, `@CheckKotlinModule` + extensions | Declarative shape verification for a test class, including a module's `@ContextEntry` |
 | Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
+| Module base class | `KotlinModule` | module-lifetime coroutine scope, cancelled on unload; `ModuleCoroutineScope` for the plain base class |
+| Typed columns and queries | `ext/DataExtensions.kt` | `MyEntity::message eq "hi"`, typed `where`/`orderBy`, `firstOrNull`, `operator[id]`, `withIo` |
+| Kotlin accessors | `ext/PluginExtensions.kt` | reified `config<T>()`/`dataOperator<T>()`, plus `scheduler`, `messages` and `eventBus` |
+| Event helpers | `ext/EventExtensions.kt` | reified `eventBus.subscribe<MyEvent> { ... }` |
+| Scheduling and coroutines | `ext/SchedulingExtensions.kt` | `supplyAwait`, `runAwait`, `TaskHandle.await`, `delayTicks`, ticker flow and `5.ticks` |
+| Message arguments | `ext/TextExtensions.kt` | `messages.text("key", "name" to value)` |
+| GUI, item and command DSL | `ext/GuiExtensions.kt`, `ext/ItemExtensions.kt`, `ext/CommandExtensions.kt` | Type-safe widget/item builders, typed command parameters, sender replies and a Brigadier factory |
 
-The checks return structured findings; callers decide whether to fail a build, a module load or a test.
-A `requireValid` helper throws one message naming every finding, for use in a plugin's own startup.
+The helper layer is plain Kotlin over the framework's Java API: it does not use `kotlin-reflect` and
+adds no new library dependency. The Gradle plugin and KSP processor are build-time tools; the runtime
+JAR still contains only the library.
+
+## Install
+
+The recommended module setup is the Gradle plugin. In `settings.gradle.kts`:
+
+```kotlin
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.ultikits.kotlin") {
+                useModule(
+                    "com.github.UltiKits.ultitools-kotlin:ultitools-kotlin-gradle-plugin:${requested.version}",
+                )
+            }
+        }
+    }
+}
+```
+
+The plugin needs the framework and Paper repositories, so declare them where the module resolves
+dependencies:
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://central.sonatype.com/repository/maven-snapshots/") {
+        mavenContent { snapshotsOnly() }
+    }
+}
+```
+
+Then apply one plugin:
+
+```kotlin
+plugins {
+    id("com.ultikits.kotlin") version "0.2.0"
+}
+
+ultitoolsKotlin {
+    frameworkVersion = "7.5.0"
+    paperVersion = "26.3.build.258-stable"
+    shapeChecks = true
+}
+```
+
+The plugin applies Kotlin JVM and all-open, adds UltiTools-API and Paper as `compileOnly`, adds this
+library as `implementation`, and applies KSP with the compile-time shape checks. `shapeChecks = false`
+turns the processor off while keeping the rest. Set `manageRepositories = true` if the plugin should
+add the framework and Paper repositories; leaving it `false` (the default) keeps Gradle's
+`FAIL_ON_PROJECT_REPOS` setting intact.
+
+A project that needs a different Kotlin version applies `kotlin("jvm")` itself, enables the
+[manual all-open recipe](docs/USAGE.md#build-setup-all-open) and adds the library/KSP dependencies
+directly. The version catalog and `docs/USAGE.md` show the coordinates.
 
 ## Supported shapes
 
 - Container beans written as Kotlin classes, including classes with default arguments, through the
   framework extension point once it exists.
-- `object` declarations **as container beans only**: the extension point returns `INSTANCE`. A module main
-  class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as an `object` is not supported and
-  is documented as a limitation.
+- `object` declarations **as container beans only**: the extension point returns `INSTANCE`. A module
+  main class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as an `object` is not
+  supported and is documented as a limitation.
 - Kotlin `@Table` entities as normal classes with `var` properties, defaults for every property and a
   no-arg constructor. A `val` column, a delegated property or a primary-constructor-only entity is
   refused with a diagnostic instead of silently losing writes.
 
-## Install
-
-Releases are distributed through [JitPack](https://jitpack.io/#UltiKits/ultitools-kotlin) while the
-runtime interface is being finished:
-
-```xml
-<repositories>
-    <repository>
-        <id>jitpack.io</id>
-        <url>https://jitpack.io</url>
-    </repository>
-</repositories>
-
-<dependency>
-    <groupId>com.github.UltiKits</groupId>
-    <artifactId>ultitools-kotlin</artifactId>
-    <version>0.1.0</version>
-</dependency>
-```
-
-A git tag is a version. Once the extension point is final and the library reaches 1.0, the maintainer
-publishes it under the organization coordinate `com.ultikits:ultitools-kotlin` on Maven Central.
-
 ## Compatibility
 
-| ultitools-kotlin | Minimum UltiTools-API | Kotlin | Runtime extension |
-|---|---|---|---|
-| 0.1.x (checks, coroutine bridges) | 7.4.0+ | 2.5 | not required |
-| 0.1.x (runtime extension) | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | pending |
+| ultitools-kotlin | Minimum UltiTools-API | Kotlin | Gradle | Runtime extension |
+|---|---|---|---|---|
+| 0.2.x (library, Gradle plugin, KSP) | 7.4.0+ | 2.5 | 8.14 – 9.8.1 | not required |
+| 0.1.x (checks, coroutine bridges) | 7.4.0+ | 2.5 | n/a (Maven) | not required |
+| 0.1.x / 0.2.x (runtime extension) | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | — | pending |
 
-The full matrix and the framework surface used are in [`COMPATIBILITY.md`](COMPATIBILITY.md).
-Usage examples are in [`docs/USAGE.md`](docs/USAGE.md); changes are listed in
-[`CHANGELOG.md`](CHANGELOG.md); the release checklist is in [`RELEASING.md`](RELEASING.md).
+The full matrix, artifact coordinates and the framework surface used are in
+[`COMPATIBILITY.md`](COMPATIBILITY.md). Usage examples are in [`docs/USAGE.md`](docs/USAGE.md);
+changes are listed in [`CHANGELOG.md`](CHANGELOG.md); the release checklist is in
+[`RELEASING.md`](RELEASING.md).
 
 ## Example
 
-[`examples/kotlin-module`](examples/kotlin-module) is a minimal UltiTools module written in Kotlin
-that passes the checks and shows the supported entity, configuration, main-class and AOP shapes.
+[`examples/kotlin-module`](examples/kotlin-module) is a minimal UltiTools module that passes the
+checks and shows the supported entity, configuration, main-class and AOP shapes, the `KotlinModule`
+base class, a typed query, all-open and the KSP processor. It uses the manual Gradle configuration so
+it does not depend on a published plugin; the plugin's functional tests are the plugin reference.
 
 ## Development
 
-Requires JDK 25 and Maven 3.9+. Kotlin 2.5.0 is pinned in `pom.xml`.
+Requires JDK 25+ and the committed Gradle wrapper (Gradle 9.8.1). Kotlin 2.5.0 is pinned in the
+version catalog.
 
 ```bash
-mvn -B verify
+./gradlew buildAll
+./gradlew buildAll -PultitoolsVersion=7.4.0
 ```
 
 ## Limitations
@@ -98,6 +154,11 @@ mvn -B verify
   code and no Kotlin-specific AOP diagnostics; everything Kotlin-specific lives here.
 - `@Autowired` constructor/method injection is a framework issue tracked separately, not a Kotlin feature
   of this library.
+- A `suspend` method cannot be a `@CmdMapping` command body, a `@Scheduled` task, a lifecycle callback
+  or an `@Autowired` method: the framework invokes those reflectively and supplies no `Continuation`.
+  `SuspendCallbackChecks` (or KSP) reports the shape with the Kotlin remedy.
+- The KSP processor needs a Gradle/KSP consumer. A Maven consumer keeps using the runtime checks and
+  the JUnit bridge.
 - Kotlin runtime packaging is a decision for this library: it is not shaded into UltiTools-API.
   Each consumer bundles the library and `kotlin-stdlib`; see [`docs/PACKAGING.md`](docs/PACKAGING.md)
   for the decision and the "do not relocate `kotlin.*`" rule.

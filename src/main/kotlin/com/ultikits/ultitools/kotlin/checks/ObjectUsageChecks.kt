@@ -5,6 +5,7 @@ import com.ultikits.ultitools.annotations.ConfigEntity
 import com.ultikits.ultitools.annotations.Configuration
 import com.ultikits.ultitools.annotations.ContextEntry
 import com.ultikits.ultitools.kotlin.KotlinMetadata
+import kotlin.reflect.KClass
 
 /**
  * Reports `object` declarations the framework cannot use.
@@ -54,6 +55,22 @@ object ObjectUsageChecks {
         }
         return findings
     }
+
+    /**
+     * Kotlin-first overload of [check].
+     */
+    fun check(type: KClass<*>): List<KotlinCheckFinding> = check(type.java)
+
+    /**
+     * Checks every class in [types], preserving input order.
+     */
+    fun check(vararg types: KClass<*>): List<KotlinCheckFinding> = types.flatMap { check(it) }
+
+    /**
+     * Kotlin-first overload of [checkModule].
+     */
+    fun checkModule(moduleClass: KClass<out UltiToolsPlugin>): List<KotlinCheckFinding> =
+        checkModule(moduleClass.java)
 
     /**
      * Checks every class in [types], preserving input order.

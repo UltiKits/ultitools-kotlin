@@ -1,7 +1,6 @@
 package com.ultikits.example.kotlin
 
 import com.ultikits.ultitools.abstracts.AbstractConfigEntity
-import com.ultikits.ultitools.abstracts.UltiToolsPlugin
 import com.ultikits.ultitools.abstracts.data.BaseDataEntity
 import com.ultikits.ultitools.annotations.Autowired
 import com.ultikits.ultitools.annotations.Column
@@ -12,15 +11,24 @@ import com.ultikits.ultitools.annotations.Table
 import com.ultikits.ultitools.annotations.Transactional
 import com.ultikits.ultitools.annotations.UltiToolsModule
 import com.ultikits.ultitools.interfaces.DataOperator
+import com.ultikits.ultitools.kotlin.KotlinModule
+import com.ultikits.ultitools.kotlin.ext.config
+import com.ultikits.ultitools.kotlin.ext.firstOrNull
+import com.ultikits.ultitools.kotlin.ext.where
 
 /**
- * A module main class declared as a normal class.
+ * A module main class written as a normal class.
  *
  * The checks reject an `object` main class: the framework constructs it outside the bean
- * container, so the planned Kotlin extension point cannot serve it.
+ * container, so the planned Kotlin extension point cannot serve it. [KotlinModule] adds a
+ * module-lifetime coroutine scope; the plain `UltiToolsPlugin` base works too.
  */
 @UltiToolsModule
-class KotlinExampleModule : UltiToolsPlugin() {
+class KotlinExampleModule : KotlinModule() {
+
+    /** The module's configuration, resolved by type instead of by `::class.java`. */
+    val settings: KotlinExampleConfig
+        get() = config()
 
     /** Registers the module with the server. */
     override fun registerSelf(): Boolean = true
@@ -52,10 +60,11 @@ class KotlinGreeting : BaseDataEntity<String>() {
  * A service whose transactional method is `open`.
  *
  * Kotlin classes and methods are final by default, and the framework's AOP needs to override the
- * method. `AopDiagnostics` reports a final class or method; this class is deliberately open.
+ * method. This module enables the Kotlin all-open compiler plugin for `@Service` (see `pom.xml`),
+ * so the source does not need `open`; `AopDiagnostics` still reports a module that forgets both.
  */
 @Service
-open class KotlinGreetingService {
+class KotlinGreetingService {
 
     /** The module's configuration, injected after construction. */
     @Autowired
@@ -63,9 +72,16 @@ open class KotlinGreetingService {
 
     /** Stores one greeting inside a framework transaction. */
     @Transactional
-    open fun record(operator: DataOperator<KotlinGreeting>, message: String): KotlinGreeting {
+    fun record(operator: DataOperator<KotlinGreeting>, message: String): KotlinGreeting {
         val greeting = KotlinGreeting().apply { this.message = message }
         operator.insert(greeting)
         return greeting
     }
+
+    /** Finds one greeting by its message, using a typed column instead of a string. */
+    fun find(operator: DataOperator<KotlinGreeting>, message: String): KotlinGreeting? =
+        operator.query()
+            .where(KotlinGreeting::message)
+            .eq(message)
+            .firstOrNull()
 }

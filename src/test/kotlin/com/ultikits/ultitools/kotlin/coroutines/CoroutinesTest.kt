@@ -42,6 +42,7 @@ class CoroutinesTest {
     class TestEntity : BaseDataEntity<String>()
 
     /** A data-operator proxy whose transaction runs the supplied callable. */
+    @Suppress("UNCHECKED_CAST")
     private fun dataOperator(onTransaction: (Callable<*>) -> Any?): DataOperator<TestEntity> =
         Proxy.newProxyInstance(
             DataOperator::class.java.classLoader,
@@ -56,50 +57,56 @@ class CoroutinesTest {
 
     /** A coroutine dispatched on a task context runs on that context's executor thread. */
     @Test
-    fun dispatchesOnTaskContextThread() = runBlocking {
-        val (context, executor) = taskContext("ulti-task-context")
-        try {
-            val dispatcher = context.asCoroutineDispatcher()
-            val threadName = withContext(dispatcher) { Thread.currentThread().name }
+    fun dispatchesOnTaskContextThread() {
+        runBlocking {
+            val (context, executor) = taskContext("ulti-task-context")
+            try {
+                val dispatcher = context.asCoroutineDispatcher()
+                val threadName = withContext(dispatcher) { Thread.currentThread().name }
 
-            assertThat(threadName).startsWith("ulti-task-context")
-        } finally {
-            executor.shutdownNow()
+                assertThat(threadName).startsWith("ulti-task-context")
+            } finally {
+                executor.shutdownNow()
+            }
         }
     }
 
     /** A scope built from the task context keeps the same thread affinity. */
     @Test
-    fun scopeKeepsTaskContextAffinity() = runBlocking {
-        val (context, executor) = taskContext("ulti-scope-thread")
-        try {
-            var threadName: String? = null
-            val scope = context.asCoroutineScope()
-            scope.launch { threadName = Thread.currentThread().name }.join()
+    fun scopeKeepsTaskContextAffinity() {
+        runBlocking {
+            val (context, executor) = taskContext("ulti-scope-thread")
+            try {
+                var threadName: String? = null
+                val scope = context.asCoroutineScope()
+                scope.launch { threadName = Thread.currentThread().name }.join()
 
-            assertThat(threadName).startsWith("ulti-scope-thread")
-            scope.cancel()
-        } finally {
-            executor.shutdownNow()
+                assertThat(threadName).startsWith("ulti-scope-thread")
+                scope.cancel()
+            } finally {
+                executor.shutdownNow()
+            }
         }
     }
 
     /** A transaction body runs off the caller thread and its result is returned. */
     @Test
-    fun runsTransactionOnIoAndReturnsResult() = runBlocking {
-        val caller = Thread.currentThread()
-        var worker: Thread? = null
-        val operator = dataOperator { callable ->
-            worker = Thread.currentThread()
-            callable.call()
-        }
+    fun runsTransactionOnIoAndReturnsResult() {
+        runBlocking {
+            val caller = Thread.currentThread()
+            var worker: Thread? = null
+            val operator = dataOperator { callable ->
+                worker = Thread.currentThread()
+                callable.call()
+            }
 
-        val result = operator.transactionAsync {
-            "persisted"
-        }
+            val result = operator.transactionAsync {
+                "persisted"
+            }
 
-        assertThat(result).isEqualTo("persisted")
-        assertThat(worker).isNotSameAs(caller)
+            assertThat(result).isEqualTo("persisted")
+            assertThat(worker).isNotSameAs(caller)
+        }
     }
 
     /** A transaction body's exception reaches the caller. */

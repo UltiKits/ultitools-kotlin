@@ -5,7 +5,7 @@ package com.ultikits.ultitools.kotlin.checks
  *
  * [location] is a fully qualified class or `class#member` name, [message] says what is wrong, and
  * [remedy] says what to change. Callers decide whether a finding fails a build, a module load or a
- * test; [requireValid] turns a list of findings into one exception.
+ * test; `requireValid` turns a list of findings into one exception.
  */
 data class KotlinCheckFinding(
     val kind: Kind,
@@ -22,6 +22,7 @@ data class KotlinCheckFinding(
         FINAL_CLASS,
         FINAL_METHOD,
         SUSPEND_METHOD,
+        SUSPEND_CALLBACK,
     }
 
     /** One-line rendering used in exception messages and logs. */

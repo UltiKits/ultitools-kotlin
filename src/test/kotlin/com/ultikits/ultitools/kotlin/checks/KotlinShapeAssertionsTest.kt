@@ -3,6 +3,7 @@ package com.ultikits.ultitools.kotlin.checks
 import com.ultikits.ultitools.abstracts.data.BaseDataEntity
 import com.ultikits.ultitools.annotations.Column
 import com.ultikits.ultitools.annotations.Table
+import com.ultikits.ultitools.kotlin.diagnostics.SuspendCallbackChecksTest
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -26,23 +27,48 @@ class KotlinShapeAssertionsTest {
         val label: String = ""
     }
 
-    /** Valid classes pass. */
+    /** Valid classes pass, including a service that uses a delegated property. */
     @Test
     fun acceptsValidClasses() {
-        assertThatCode { KotlinShapeAssertions.assertValid(ValidEntity::class.java) }
+        assertThatCode {
+            KotlinShapeAssertions.assertValid(
+                ValidEntity::class,
+                ConfigShapeChecksTest.ServiceWithDelegate::class,
+            )
+        }
             .doesNotThrowAnyException()
     }
 
-    /** A module assertion also inspects the object @ContextEntry target. */
+    /** A module assertion inspects the object @ContextEntry target. */
     @Test
     fun moduleAssertionIncludesContextEntry() {
         assertThatThrownBy {
             KotlinShapeAssertions.assertModuleValid(
-                ObjectUsageChecksTest.ModuleWithObjectContextEntry::class.java,
+                ObjectUsageChecksTest.ModuleWithObjectContextEntry::class,
             )
         }
             .isInstanceOf(AssertionError::class.java)
             .hasMessageContaining("@ContextEntry")
+    }
+
+    /** Passing a module class to the plain assertion also inspects its @ContextEntry target. */
+    @Test
+    fun plainAssertionIncludesModuleContextEntry() {
+        assertThatThrownBy {
+            KotlinShapeAssertions.assertValid(ObjectUsageChecksTest.ModuleWithObjectContextEntry::class)
+        }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("@ContextEntry")
+    }
+
+    /** The aggregate also runs the suspend-callback diagnostics. */
+    @Test
+    fun aggregateIncludesSuspendCallbacks() {
+        assertThatThrownBy {
+            KotlinShapeAssertions.assertValid(SuspendCallbackChecksTest.CallbackService::class)
+        }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("suspend")
     }
 
     /** Every finding is aggregated into one assertion error. */
@@ -50,8 +76,8 @@ class KotlinShapeAssertionsTest {
     fun aggregatesFindingsAcrossChecks() {
         assertThatThrownBy {
             KotlinShapeAssertions.assertValid(
-                InvalidEntity::class.java,
-                ObjectUsageChecksTest.UnsupportedConfigurationObject::class.java,
+                InvalidEntity::class,
+                ObjectUsageChecksTest.UnsupportedConfigurationObject::class,
             )
         }
             .isInstanceOf(AssertionError::class.java)

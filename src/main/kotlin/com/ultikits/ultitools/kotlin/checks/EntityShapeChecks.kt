@@ -5,6 +5,7 @@ import com.ultikits.ultitools.annotations.Table
 import com.ultikits.ultitools.kotlin.KotlinMetadata
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
+import kotlin.reflect.KClass
 
 /**
  * Validates the shape of Kotlin `@Table` entities before they reach a data operator.
@@ -62,6 +63,16 @@ object EntityShapeChecks {
     }
 
     /**
+     * Kotlin-first overload of [check].
+     */
+    fun check(type: KClass<*>): List<KotlinCheckFinding> = check(type.java)
+
+    /**
+     * Checks every class in [types], preserving input order.
+     */
+    fun check(vararg types: KClass<*>): List<KotlinCheckFinding> = types.flatMap { check(it) }
+
+    /**
      * Checks every class in [entities], preserving input order.
      */
     @JvmStatic
@@ -74,6 +85,13 @@ object EntityShapeChecks {
     @JvmStatic
     fun requireValid(entities: Iterable<Class<*>>) {
         requireNoFindings(check(entities), "Entity set")
+    }
+
+    /**
+     * Kotlin-first overload of [requireValid].
+     */
+    fun requireValid(vararg types: KClass<*>) {
+        requireNoFindings(check(*types), "Entity set")
     }
 
     private fun allFields(type: Class<*>): List<Field> {

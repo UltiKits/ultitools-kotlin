@@ -1,8 +1,10 @@
 package com.ultikits.ultitools.kotlin.junit
 
+import com.ultikits.ultitools.abstracts.UltiToolsPlugin
 import com.ultikits.ultitools.abstracts.data.BaseDataEntity
 import com.ultikits.ultitools.annotations.Column
 import com.ultikits.ultitools.annotations.Table
+import com.ultikits.ultitools.kotlin.checks.ObjectUsageChecksTest
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -42,6 +44,17 @@ class KotlinShapeExtensionTest {
     /** A test class without the annotation. */
     class UnannotatedFixture
 
+    /** A module class with no unsupported shape. */
+    class ValidModule : UltiToolsPlugin()
+
+    /** A test class declaring a valid module and its entities. */
+    @CheckKotlinModule(ValidModule::class, ValidEntity::class)
+    class ValidModuleFixture
+
+    /** A test class whose module names an object @ContextEntry target. */
+    @CheckKotlinModule(ObjectUsageChecksTest.ModuleWithObjectContextEntry::class)
+    class InvalidModuleFixture
+
     private fun context(type: Class<*>): ExtensionContext {
         val context = mock(ExtensionContext::class.java)
         `when`(context.requiredTestClass).thenReturn(type)
@@ -76,6 +89,37 @@ class KotlinShapeExtensionTest {
     @Test
     fun ignoresUnannotatedClass() {
         assertThatCode { KotlinShapeExtension().beforeAll(context(UnannotatedFixture::class.java)) }
+            .doesNotThrowAnyException()
+    }
+
+    /** The module annotation registers the module extension by itself. */
+    @Test
+    fun moduleAnnotationRegistersExtension() {
+        val extendWith = CheckKotlinModule::class.java.getAnnotation(ExtendWith::class.java)
+
+        assertThat(extendWith).isNotNull()
+        assertThat(extendWith!!.value.map { it.java }).contains(KotlinModuleShapeExtension::class.java)
+    }
+
+    /** A valid module and its classes pass silently. */
+    @Test
+    fun passesForValidModule() {
+        assertThatCode { KotlinModuleShapeExtension().beforeAll(context(ValidModuleFixture::class.java)) }
+            .doesNotThrowAnyException()
+    }
+
+    /** A module's object @ContextEntry target fails before the test class runs. */
+    @Test
+    fun failsForObjectContextEntry() {
+        assertThatThrownBy { KotlinModuleShapeExtension().beforeAll(context(InvalidModuleFixture::class.java)) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("@ContextEntry")
+    }
+
+    /** No module annotation is a no-op. */
+    @Test
+    fun ignoresUnannotatedModuleClass() {
+        assertThatCode { KotlinModuleShapeExtension().beforeAll(context(UnannotatedFixture::class.java)) }
             .doesNotThrowAnyException()
     }
 }
