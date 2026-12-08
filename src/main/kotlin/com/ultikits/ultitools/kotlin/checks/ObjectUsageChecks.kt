@@ -3,6 +3,7 @@ package com.ultikits.ultitools.kotlin.checks
 import com.ultikits.ultitools.abstracts.UltiToolsPlugin
 import com.ultikits.ultitools.annotations.ConfigEntity
 import com.ultikits.ultitools.annotations.Configuration
+import com.ultikits.ultitools.annotations.ContextEntry
 import com.ultikits.ultitools.kotlin.KotlinMetadata
 
 /**
@@ -34,6 +35,22 @@ object ObjectUsageChecks {
         }
         if (type.isAnnotationPresent(Configuration::class.java)) {
             findings += unsupported(type, "@Configuration class")
+        }
+        return findings
+    }
+
+    /**
+     * Checks a module main class: the class itself and the `@ContextEntry` type it names.
+     *
+     * A `@ContextEntry` target is constructed by the framework outside the bean container, so an
+     * `object` there is unsupported even when the module class itself is a normal class.
+     */
+    @JvmStatic
+    fun checkModule(moduleClass: Class<*>): List<KotlinCheckFinding> {
+        val findings = check(moduleClass).toMutableList()
+        val entry = moduleClass.getAnnotation(ContextEntry::class.java)?.value?.java
+        if (entry != null && KotlinMetadata.isKotlin(entry) && KotlinMetadata.isObject(entry)) {
+            findings += unsupported(entry, "@ContextEntry target")
         }
         return findings
     }

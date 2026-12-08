@@ -5,6 +5,7 @@ import com.ultikits.ultitools.abstracts.UltiToolsPlugin
 import com.ultikits.ultitools.annotations.Component
 import com.ultikits.ultitools.annotations.ConfigEntity
 import com.ultikits.ultitools.annotations.Configuration
+import com.ultikits.ultitools.annotations.ContextEntry
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -26,6 +27,13 @@ class ObjectUsageChecksTest {
 
     /** A module main class written as an object is constructed outside the container. */
     object UnsupportedModuleObject : UltiToolsPlugin()
+
+    /** A context-entry target constructed by the framework outside the bean container. */
+    object ObjectContextEntry
+
+    /** A normal module class whose @ContextEntry target is an object. */
+    @ContextEntry(ObjectContextEntry::class)
+    class ModuleWithObjectContextEntry : UltiToolsPlugin()
 
     /** A component object is not reported. */
     @Test
@@ -56,5 +64,14 @@ class ObjectUsageChecksTest {
         val finding = ObjectUsageChecks.check(UnsupportedModuleObject::class.java).single()
 
         assertThat(finding.render()).contains("module main class")
+    }
+
+    /** An object named by @ContextEntry is reported through checkModule. */
+    @Test
+    fun reportsObjectContextEntryTarget() {
+        val finding = ObjectUsageChecks.checkModule(ModuleWithObjectContextEntry::class.java).single()
+
+        assertThat(finding.kind).isEqualTo(KotlinCheckFinding.Kind.UNSUPPORTED_OBJECT)
+        assertThat(finding.render()).contains("@ContextEntry", "object declaration")
     }
 }
