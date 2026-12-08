@@ -67,7 +67,7 @@ test, log a warning at module startup. `requireValid` produces one exception tha
 | K-06 (entity shapes) | `EntityShapeChecks` |
 | K-08 (config `val`/delegate) | `ConfigShapeChecks` |
 | K-09 (coroutine helpers) | `coroutines/Coroutines.kt` |
-| K-10 (runtime packaging) | this library's own build; Kotlin is not shaded into the framework |
+| K-10 (runtime packaging) | decided in [`PACKAGING.md`](PACKAGING.md): each consumer bundles the library and `kotlin-stdlib`; the framework stays Kotlin-free |
 | K-11 (fixture matrix) | this repository's Kotlin tests; the framework's CI does not compile Kotlin |
 | K-03, K-07 | core Framework decisions, not this repository |
 

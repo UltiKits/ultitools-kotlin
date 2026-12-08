@@ -82,6 +82,8 @@ mvn -B verify
 - `@Autowired` constructor/method injection is a framework issue tracked separately, not a Kotlin feature
   of this library.
 - Kotlin runtime packaging is a decision for this library: it is not shaded into UltiTools-API.
+  Each consumer bundles the library and `kotlin-stdlib`; see [`docs/PACKAGING.md`](docs/PACKAGING.md)
+  for the decision and the "do not relocate `kotlin.*`" rule.
 
 ## License
 
