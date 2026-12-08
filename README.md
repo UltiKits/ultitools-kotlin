@@ -65,7 +65,7 @@ The group coordinate is provisional until the maintainer confirms whether the li
 
 The full matrix and the framework surface used are in [`COMPATIBILITY.md`](COMPATIBILITY.md).
 Usage examples are in [`docs/USAGE.md`](docs/USAGE.md); changes are listed in
-[`CHANGELOG.md`](CHANGELOG.md).
+[`CHANGELOG.md`](CHANGELOG.md); the release checklist is in [`RELEASING.md`](RELEASING.md).
 
 ## Example
 
