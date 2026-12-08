@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Development version is `0.1.1-SNAPSHOT` after the `0.1.0` JitPack tag.
+
 ## 0.1.0 — 2026-12-08
 
 ### Added
