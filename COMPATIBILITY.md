@@ -37,8 +37,8 @@ Only types the framework publishes as author-facing API are referenced:
 
 - `com.ultikits.ultitools.annotations.*` (`Table`, `Column`, `ConfigEntry`, `ConfigEntity`,
   `Configuration`, `ContextEntry`, `Transactional`, `ExceptionCatch`)
-- `com.ultikits.ultitools.abstracts.UltiToolsPlugin` and `abstracts.data.BaseDataEntity` (type
-  checks only)
+- `com.ultikits.ultitools.abstracts.UltiToolsPlugin` (type check only); `abstracts.data.BaseDataEntity`
+  appears in test fixtures, not in the library's production code
 - `com.ultikits.ultitools.scheduling.TaskContext`
 - `com.ultikits.ultitools.interfaces.DataOperator`
 

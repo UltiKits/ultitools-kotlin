@@ -3,9 +3,11 @@ package com.ultikits.ultitools.kotlin.junit
 import com.ultikits.ultitools.abstracts.data.BaseDataEntity
 import com.ultikits.ultitools.annotations.Column
 import com.ultikits.ultitools.annotations.Table
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.extension.ExtensionContext
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
@@ -44,6 +46,15 @@ class KotlinShapeExtensionTest {
         val context = mock(ExtensionContext::class.java)
         `when`(context.requiredTestClass).thenReturn(type)
         return context
+    }
+
+    /** The annotation registers the extension by itself. */
+    @Test
+    fun annotationRegistersExtension() {
+        val extendWith = CheckKotlinShapes::class.java.getAnnotation(ExtendWith::class.java)
+
+        assertThat(extendWith).isNotNull()
+        assertThat(extendWith!!.value.map { it.java }).contains(KotlinShapeExtension::class.java)
     }
 
     /** Valid shapes pass silently. */

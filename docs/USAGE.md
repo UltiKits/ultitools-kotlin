@@ -33,6 +33,18 @@ KotlinShapeAssertions.assertModuleValid(MyModule::class.java)
 A production module can call `EntityShapeChecks.requireValid(...)` from its own startup hook if it
 prefers a hard refusal over a test failure.
 
+With JUnit 5, the annotation registers its own extension:
+
+```kotlin
+@CheckKotlinShapes(MyEntity::class, MyConfig::class, MyService::class)
+class ModuleShapeTest {
+    @Test
+    fun moduleIsValid() {
+        KotlinShapeAssertions.assertModuleValid(MyModule::class.java)
+    }
+}
+```
+
 Findings are data:
 
 ```kotlin

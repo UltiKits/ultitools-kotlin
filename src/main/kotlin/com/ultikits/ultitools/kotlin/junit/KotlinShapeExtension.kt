@@ -3,19 +3,23 @@ package com.ultikits.ultitools.kotlin.junit
 import com.ultikits.ultitools.kotlin.checks.KotlinShapeAssertions
 import kotlin.reflect.KClass
 import org.junit.jupiter.api.extension.BeforeAllCallback
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.extension.ExtensionContext
 
 /**
  * Declares the classes whose Kotlin shapes a test class wants verified before any test runs.
  *
  * ```kotlin
- * @ExtendWith(KotlinShapeExtension::class)
  * @CheckKotlinShapes(MyEntity::class, MyConfig::class, MyService::class)
  * class ModuleShapeTest
  * ```
+ *
+ * The annotation registers [KotlinShapeExtension] itself, so a test class needs no separate
+ * `@ExtendWith`.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
+@ExtendWith(KotlinShapeExtension::class)
 annotation class CheckKotlinShapes(vararg val value: KClass<*>)
 
 /**
