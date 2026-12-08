@@ -67,6 +67,11 @@ The full matrix and the framework surface used are in [`COMPATIBILITY.md`](COMPA
 Usage examples are in [`docs/USAGE.md`](docs/USAGE.md); changes are listed in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+## Example
+
+[`examples/kotlin-module`](examples/kotlin-module) is a minimal UltiTools module written in Kotlin
+that passes the checks and shows the supported entity, configuration, main-class and AOP shapes.
+
 ## Development
 
 Requires JDK 25 and Maven 3.9+. Kotlin 2.5.0 is pinned in `pom.xml`.

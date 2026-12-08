@@ -1,0 +1,6 @@
+name: KotlinExample
+version: 0.1.0
+main: com.ultikits.example.kotlin.KotlinExampleModule
+authors: [qianmo2233]
+description: A small Kotlin module that uses ultitools-kotlin and passes its checks.
+api-version: 750
