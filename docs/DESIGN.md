@@ -37,6 +37,10 @@ Everything that does not need the container hook lives here as a library API:
   fields are reported.
 - `AopDiagnostics` — explains Kotlin's final-by-default rule and refuses `suspend` advice in Kotlin
   wording.
+- `ObjectUsageChecks` — reports `object` module main classes, `@ConfigEntity` and `@Configuration`,
+  which are constructed outside the bean container and stay unsupported; component objects are
+  accepted.
+- `KotlinShapeAssertions` — one aggregate entry point for a module's test suite or build step.
 
 The checks return `KotlinCheckFinding` values. A caller decides the consequence: fail a build, fail a
 test, log a warning at module startup. `requireValid` produces one exception that names every finding.
@@ -57,7 +61,7 @@ test, log a warning at module startup. `requireValid` produces one exception tha
 | Row | Where it lives here |
 |---|---|
 | K-01 (bridge constructors) | `UltiToolsKotlinExtension.constructorCandidates` (runtime, pending) |
-| K-02 (object container beans) | `UltiToolsKotlinExtension.existingInstance` (runtime, pending); other `object` uses are documented limitations and checkable at build time |
+| K-02 (object container beans) | `UltiToolsKotlinExtension.existingInstance` (runtime, pending); other `object` uses are reported by `ObjectUsageChecks` at build/test time |
 | K-04 (AOP diagnostics, suspend) | `AopDiagnostics` |
 | K-05 (Kotlin detection) | `KotlinMetadata` |
 | K-06 (entity shapes) | `EntityShapeChecks` |

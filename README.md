@@ -22,6 +22,8 @@ Early scaffold. The runtime integration is waiting for the framework's single ex
 | Entity shape checks | `EntityShapeChecks` | A Kotlin `@Table` entity needs mutable `var` columns, no delegated backing field and a usable no-arg constructor |
 | Config shape checks | `ConfigShapeChecks` | Flags `@ConfigEntry` properties that compile to final fields or delegate backing fields |
 | AOP diagnostics | `AopDiagnostics` | Explains Kotlin's final-by-default rule and refuses `suspend` advice with a readable finding |
+| Object usage checks | `ObjectUsageChecks` | Reports `object` module main classes, `@ConfigEntity` and `@Configuration`, which the container extension cannot serve; component objects are accepted |
+| Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes and fails with all findings, for a module's own test suite or build step |
 | Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
 
 The checks return structured findings; callers decide whether to fail a build, a module load or a test.

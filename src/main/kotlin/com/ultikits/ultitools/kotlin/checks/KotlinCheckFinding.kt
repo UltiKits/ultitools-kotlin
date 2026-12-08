@@ -15,6 +15,7 @@ data class KotlinCheckFinding(
 ) {
     enum class Kind {
         OBJECT_ENTITY,
+        UNSUPPORTED_OBJECT,
         IMMUTABLE_COLUMN,
         DELEGATED_PROPERTY,
         MISSING_NO_ARG_CONSTRUCTOR,
