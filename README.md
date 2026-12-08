@@ -9,7 +9,7 @@ framework so the core stays Kotlin-free. The direction is recorded in
 Early scaffold. The runtime integration is waiting for the framework's single extension point,
 `BeanInstantiationExtension`, planned for UltiTools-API 7.5.0. Until that interface ships:
 
-- the compile-time checks and diagnostics in this repository are usable as a library and in tests;
+- the compile-time checks, diagnostics and coroutine bridges in this repository are usable as a library and in tests;
 - the `BeanInstantiationExtension` implementation is documented in [`docs/RUNTIME.md`](docs/RUNTIME.md)
   and will be added once the interface is on the framework's main line;
 - no runtime code changes are needed in UltiTools-API for the checks to work.
@@ -22,6 +22,7 @@ Early scaffold. The runtime integration is waiting for the framework's single ex
 | Entity shape checks | `EntityShapeChecks` | A Kotlin `@Table` entity needs mutable `var` columns, no delegated backing field and a usable no-arg constructor |
 | Config shape checks | `ConfigShapeChecks` | Flags `@ConfigEntry` properties that compile to final fields or delegate backing fields |
 | AOP diagnostics | `AopDiagnostics` | Explains Kotlin's final-by-default rule and refuses `suspend` advice with a readable finding |
+| Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
 
 The checks return structured findings; callers decide whether to fail a build, a module load or a test.
 A `requireValid` helper throws one message naming every finding, for use in a plugin's own startup.

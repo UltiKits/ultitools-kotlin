@@ -41,6 +41,17 @@ Everything that does not need the container hook lives here as a library API:
 The checks return `KotlinCheckFinding` values. A caller decides the consequence: fail a build, fail a
 test, log a warning at module startup. `requireValid` produces one exception that names every finding.
 
+### 3. Coroutine bridges
+
+`coroutines/Coroutines.kt` keeps the framework's thread ownership explicit:
+
+- `TaskContext.asCoroutineDispatcher()` and `TaskContext.asCoroutineScope()` run coroutines on the
+  module's own task context. The scope is not cancelled by the framework; a module cancels it on unload.
+- `DataOperator.transactionAsync(action)` runs the blocking transaction body on `Dispatchers.IO` and
+  suspends the caller. The body is intentionally non-suspendable: a framework transaction owns a
+  thread-bound connection or table locks for its whole block, so suspending inside it would release
+  the thread while the transaction is still open. Offload the blocking work, not the transaction owner.
+
 ## Row map from #1270
 
 | Row | Where it lives here |
@@ -51,7 +62,7 @@ test, log a warning at module startup. `requireValid` produces one exception tha
 | K-05 (Kotlin detection) | `KotlinMetadata` |
 | K-06 (entity shapes) | `EntityShapeChecks` |
 | K-08 (config `val`/delegate) | `ConfigShapeChecks` |
-| K-09 (coroutine helpers) | future module, not in this scaffold |
+| K-09 (coroutine helpers) | `coroutines/Coroutines.kt` |
 | K-10 (runtime packaging) | this library's own build; Kotlin is not shaded into the framework |
 | K-11 (fixture matrix) | this repository's Kotlin tests; the framework's CI does not compile Kotlin |
 | K-03, K-07 | core Framework decisions, not this repository |
