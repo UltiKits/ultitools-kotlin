@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2026-12-08
 
 ### Added
 
@@ -15,6 +15,11 @@
   `@ContextEntry` targets are reported; a `@Component`/`@Service` object is accepted.
 - `KotlinShapeAssertions`: one aggregate check for a module's test suite or build step.
 - `coroutines/Coroutines.kt`: `TaskContext` as dispatcher/scope and `DataOperator.transactionAsync`.
+
+### Distribution
+
+- JitPack: `com.github.UltiKits:ultitools-kotlin:0.1.0` (a git tag is a version).
+- Maven Central under `com.ultikits:ultitools-kotlin` follows once the runtime interface is final.
 
 ### Pending
 

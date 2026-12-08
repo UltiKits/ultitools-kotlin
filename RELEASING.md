@@ -1,8 +1,13 @@
 # Releasing
 
-Status: the release profile exists and produces all three Central artifacts, but **do not publish
-until the maintainer confirms the coordinate**. The `com.ultikits` group is proposed; the README
-marks it provisional.
+Status: `0.1.x` is distributed through JitPack. The Central `release` profile is kept for the later
+organization-coordinate release and is not used for `0.1.x`.
+
+## JitPack (current)
+
+Push a tag; JitPack builds it and serves `com.github.UltiKits:ultitools-kotlin:<tag>`. The Maven
+wrapper is committed so JitPack uses the repository's Maven version instead of choosing one. A tag
+is the version, so tag only a commit whose `pom.xml` version matches it.
 
 ## Artifacts
 

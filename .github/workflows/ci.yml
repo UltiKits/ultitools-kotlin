@@ -38,7 +38,7 @@ jobs:
           key: maven-${{ runner.os }}-${{ hashFiles('pom.xml') }}
 
       - name: Build and verify
-        run: mvn -B verify ${{ matrix.profile }}
+        run: ./mvnw -B verify ${{ matrix.profile }}
 
   example:
     name: Example module
@@ -61,7 +61,7 @@ jobs:
           key: maven-example-${{ runner.os }}-${{ hashFiles('pom.xml', 'examples/kotlin-module/pom.xml') }}
 
       - name: Install the library
-        run: mvn -B install -DskipTests
+        run: ./mvnw -B install -DskipTests
 
       - name: Build the example module
-        run: mvn -B -f examples/kotlin-module/pom.xml verify
+        run: ./mvnw -B -f examples/kotlin-module/pom.xml verify

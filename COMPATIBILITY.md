@@ -7,7 +7,13 @@
 | 0.1.x checks and coroutine bridges | 7.4.0+ | 2.5 | 25 | CI runs the suite against both 7.4.0 and 7.5.0-SNAPSHOT |
 | 0.1.x runtime extension | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | 25 | Pending the framework interface (issue #1) |
 
-The compile-target snapshot is `7.5.0-SNAPSHOT`; the `-Pframework-7.4.0` profile runs the same suite against the released 7.4.0 artifact. The extension implementation will be released
+The compile-target snapshot is `7.5.0-SNAPSHOT`; the `-Pframework-7.4.0` profile runs the same suite against the released 7.4.0 artifact.
+
+## Distribution
+
+`0.1.x` tags are published through JitPack as `com.github.UltiKits:ultitools-kotlin:<tag>`. The
+organization coordinate `com.ultikits:ultitools-kotlin` on Maven Central is reserved for the point
+where the runtime interface is final. The extension implementation will be released
 against the framework version that contains `BeanInstantiationExtension`; the README matrix is
 updated when that version is known.
 

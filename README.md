@@ -6,7 +6,8 @@ framework so the core stays Kotlin-free. The direction is recorded in
 
 ## Status
 
-Early scaffold. The runtime integration is waiting for the framework's single extension point,
+`0.1.0` provides the checks, diagnostics, JUnit bridge and coroutine bridges. The runtime integration
+is waiting for the framework's single extension point,
 `BeanInstantiationExtension`, planned for UltiTools-API 7.5.0. Until that interface ships:
 
 - the compile-time checks, diagnostics and coroutine bridges in this repository are usable as a library and in tests;
@@ -44,17 +45,26 @@ A `requireValid` helper throws one message naming every finding, for use in a pl
 
 ## Install
 
+Releases are distributed through [JitPack](https://jitpack.io/#UltiKits/ultitools-kotlin) while the
+runtime interface is being finished:
+
 ```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
 <dependency>
-    <groupId>com.ultikits</groupId>
+    <groupId>com.github.UltiKits</groupId>
     <artifactId>ultitools-kotlin</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
-The group coordinate is provisional until the maintainer confirms whether the library publishes under
-`com.ultikits` or a dedicated sub-group. The snapshot repository is
-`https://central.sonatype.com/repository/maven-snapshots/`.
+A git tag is a version. Once the extension point is final and the library reaches 1.0, the maintainer
+publishes it under the organization coordinate `com.ultikits:ultitools-kotlin` on Maven Central.
 
 ## Compatibility
 
