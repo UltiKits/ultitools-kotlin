@@ -24,7 +24,7 @@ Early scaffold. The runtime integration is waiting for the framework's single ex
 | Config shape checks | `ConfigShapeChecks` | Flags `@ConfigEntry` properties that compile to final fields or delegate backing fields |
 | AOP diagnostics | `AopDiagnostics` | Explains Kotlin's final-by-default rule and refuses `suspend` advice with a readable finding |
 | Object usage checks | `ObjectUsageChecks` | Reports `object` module main classes, `@ConfigEntity` and `@Configuration`, which the container extension cannot serve; component objects are accepted |
-| Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes and fails with all findings, for a module's own test suite or build step |
+| Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes and fails with all findings; `assertModuleValid` also inspects the `@ContextEntry` target |
 | JUnit 5 bridge | `@CheckKotlinShapes` + `KotlinShapeExtension` | Declarative shape verification for a test class; JUnit API is a provided dependency |
 | Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
 

@@ -27,11 +27,16 @@ object KotlinMetadata {
     /**
      * Whether [type] is an `object` declaration.
      *
-     * Checks the published `INSTANCE` field structurally and does not read it, so asking the
-     * question never initializes the class. Use [objectInstance] when the instance itself is needed.
+     * Requires Kotlin metadata and checks the published `INSTANCE` field structurally without
+     * reading it, so asking the question never initializes the class. A Java class that happens to
+     * expose a static `INSTANCE` field is not a Kotlin object. Use [objectInstance] when the
+     * instance itself is needed.
      */
     @JvmStatic
     fun isObject(type: Class<*>): Boolean {
+        if (!isKotlin(type)) {
+            return false
+        }
         return try {
             val field = type.getDeclaredField("INSTANCE")
             Modifier.isStatic(field.modifiers) && Modifier.isFinal(field.modifiers) &&
@@ -50,6 +55,9 @@ object KotlinMetadata {
      */
     @JvmStatic
     fun objectInstance(type: Class<*>): Any? {
+        if (!isObject(type)) {
+            return null
+        }
         return try {
             val field = type.getDeclaredField("INSTANCE")
             if (!Modifier.isStatic(field.modifiers) || !Modifier.isFinal(field.modifiers)

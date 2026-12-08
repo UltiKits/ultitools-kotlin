@@ -46,6 +46,14 @@ class KotlinMetadataTest {
         assertThat(KotlinMetadata.objectInstance(WithDefaults::class.java)).isNull()
     }
 
+    /** A Java class with an INSTANCE field is not a Kotlin object. */
+    @Test
+    fun ignoresJavaSingletonShape() {
+        assertThat(KotlinMetadata.isKotlin(JavaSingleton::class.java)).isFalse()
+        assertThat(KotlinMetadata.isObject(JavaSingleton::class.java)).isFalse()
+        assertThat(KotlinMetadata.objectInstance(JavaSingleton::class.java)).isNull()
+    }
+
     /** The default-argument bridge is recognised by its marker parameter or synthetic flag. */
     @Test
     fun recognisesDefaultArgumentBridge() {

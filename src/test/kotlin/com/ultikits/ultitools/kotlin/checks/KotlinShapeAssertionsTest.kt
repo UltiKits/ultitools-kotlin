@@ -33,6 +33,18 @@ class KotlinShapeAssertionsTest {
             .doesNotThrowAnyException()
     }
 
+    /** A module assertion also inspects the object @ContextEntry target. */
+    @Test
+    fun moduleAssertionIncludesContextEntry() {
+        assertThatThrownBy {
+            KotlinShapeAssertions.assertModuleValid(
+                ObjectUsageChecksTest.ModuleWithObjectContextEntry::class.java,
+            )
+        }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("@ContextEntry")
+    }
+
     /** Every finding is aggregated into one assertion error. */
     @Test
     fun aggregatesFindingsAcrossChecks() {

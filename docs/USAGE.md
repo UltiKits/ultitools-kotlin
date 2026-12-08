@@ -23,6 +23,9 @@ KotlinShapeAssertions.assertValid(
 
 // Inspect a module main class, including the @ContextEntry target it names:
 val moduleFindings = ObjectUsageChecks.checkModule(MyModule::class.java)
+
+// Or assert on the module, including that @ContextEntry target:
+KotlinShapeAssertions.assertModuleValid(MyModule::class.java)
 ```
 
 `KotlinShapeAssertions.assertValid` throws one `AssertionError` naming every finding; use

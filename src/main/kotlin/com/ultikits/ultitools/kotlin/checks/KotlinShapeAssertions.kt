@@ -32,11 +32,29 @@ object KotlinShapeAssertions {
     }
 
     /**
+     * Like [findings], but also inspects the `@ContextEntry` target a module main class names.
+     */
+    @JvmStatic
+    fun moduleFindings(moduleClass: Class<*>): List<KotlinCheckFinding> =
+        (findings(moduleClass) + ObjectUsageChecks.checkModule(moduleClass)).distinct()
+
+    /**
      * Fails with one [AssertionError] naming every finding, or returns normally when there are none.
      */
     @JvmStatic
     fun assertValid(vararg types: Class<*>) {
-        val findings = findings(*types)
+        failOn(findings(*types))
+    }
+
+    /**
+     * Like [assertValid], including the `@ContextEntry` target of a module main class.
+     */
+    @JvmStatic
+    fun assertModuleValid(moduleClass: Class<*>) {
+        failOn(moduleFindings(moduleClass))
+    }
+
+    private fun failOn(findings: List<KotlinCheckFinding>) {
         if (findings.isEmpty()) {
             return
         }
