@@ -1,5 +1,7 @@
 # UltiTools Kotlin
 
+[![JitPack](https://jitpack.io/v/UltiKits/ultitools-kotlin.svg)](https://jitpack.io/#UltiKits/ultitools-kotlin)
+
 Kotlin support for [UltiTools-API](https://github.com/UltiKits/UltiTools-Reborn), maintained outside the
 framework so the core stays Kotlin-free. The direction is recorded in
 [UltiTools-Reborn#1270](https://github.com/UltiKits/UltiTools-Reborn/issues/1270).
