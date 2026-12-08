@@ -11,7 +11,8 @@ Early scaffold. The runtime integration is waiting for the framework's single ex
 
 - the compile-time checks, diagnostics and coroutine bridges in this repository are usable as a library and in tests;
 - the `BeanInstantiationExtension` implementation is documented in [`docs/RUNTIME.md`](docs/RUNTIME.md)
-  and will be added once the interface is on the framework's main line;
+  and tracked in [#1](https://github.com/UltiKits/ultitools-kotlin/issues/1); it will be added once
+  the interface is on the framework's main line;
 - no runtime code changes are needed in UltiTools-API for the checks to work.
 
 ## What it provides
