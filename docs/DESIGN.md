@@ -1,0 +1,71 @@
+# Design
+
+## Why this repository exists
+
+UltiTools-API is a Java framework and stays Kotlin-free. Kotlin support is this separate library,
+the way `jackson-module-kotlin` sits beside Jackson. The dependency direction is one-way:
+`ultitools-kotlin` depends on the published UltiTools-API; the framework's build, CI, release and
+documentation do not reference this repository. Its release cadence is independent.
+
+The maintainer's direction is recorded in
+[UltiTools-Reborn#1270](https://github.com/UltiKits/UltiTools-Reborn/issues/1270).
+
+## Layers
+
+### 1. Runtime integration (waiting for the framework)
+
+The core opens one extension point, `BeanInstantiationExtension` (planned for 7.5.0), discovered per
+module/plugin class loader through `ServiceLoader`. It is consulted only where the IoC container
+instantiates a bean:
+
+- `existingInstance` returns a Kotlin `object`'s `INSTANCE` so the container uses the declaration;
+- `constructorCandidates` filters the default-argument bridge constructor Kotlin emits, so the real
+  constructor is selected.
+
+The core's constructor-selection rules do not change. See [`RUNTIME.md`](RUNTIME.md) for the planned
+implementation and the exact provider file.
+
+### 2. Compile-time checks and diagnostics
+
+Everything that does not need the container hook lives here as a library API:
+
+- `KotlinMetadata` — Kotlin declarations, `object` instances, bridge constructors, `suspend`
+  methods, final fields and delegate backing fields.
+- `EntityShapeChecks` — a Kotlin `@Table` entity must use mutable `var` columns and have a usable
+  no-arg constructor. This turns silent write loss into a finding.
+- `ConfigShapeChecks` — a `@ConfigEntry` must be a plain `var`; final fields and delegated backing
+  fields are reported.
+- `AopDiagnostics` — explains Kotlin's final-by-default rule and refuses `suspend` advice in Kotlin
+  wording.
+
+The checks return `KotlinCheckFinding` values. A caller decides the consequence: fail a build, fail a
+test, log a warning at module startup. `requireValid` produces one exception that names every finding.
+
+## Row map from #1270
+
+| Row | Where it lives here |
+|---|---|
+| K-01 (bridge constructors) | `UltiToolsKotlinExtension.constructorCandidates` (runtime, pending) |
+| K-02 (object container beans) | `UltiToolsKotlinExtension.existingInstance` (runtime, pending); other `object` uses are documented limitations and checkable at build time |
+| K-04 (AOP diagnostics, suspend) | `AopDiagnostics` |
+| K-05 (Kotlin detection) | `KotlinMetadata` |
+| K-06 (entity shapes) | `EntityShapeChecks` |
+| K-08 (config `val`/delegate) | `ConfigShapeChecks` |
+| K-09 (coroutine helpers) | future module, not in this scaffold |
+| K-10 (runtime packaging) | this library's own build; Kotlin is not shaded into the framework |
+| K-11 (fixture matrix) | this repository's Kotlin tests; the framework's CI does not compile Kotlin |
+| K-03, K-07 | core Framework decisions, not this repository |
+
+## Non-goals
+
+- No core change is requested by this library. If the extension point is insufficient, the gap is
+  raised in #1270 before the interface is finalised.
+- A module main class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as an `object`
+  is outside the extension point. The limitation is documented, and a project can catch it with the
+  checks.
+- `@Autowired` constructor/method injection is a framework issue, independent of Kotlin.
+
+## Compatibility
+
+`ultitools-kotlin` versions target the framework line named in the README matrix. The library
+depends on the published framework artifact; it does not build against a framework checkout.
