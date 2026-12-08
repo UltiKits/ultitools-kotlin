@@ -80,6 +80,14 @@
             <version>26.3.build.258-stable</version>
             <scope>test</scope>
         </dependency>
+        <!-- Optional: the JUnit 5 extension is the only class that needs it. A consumer without
+             JUnit never loads that class, so the dependency stays provided. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>${junit.version}</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-engine</artifactId>
@@ -87,9 +95,9 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-api</artifactId>
-            <version>${junit.version}</version>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.24.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -99,6 +107,16 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <!-- Compatibility lane: run the same checks and bridges against the released 7.4.0 line. -->
+        <profile>
+            <id>framework-7.4.0</id>
+            <properties>
+                <ultitools.version>7.4.0</ultitools.version>
+            </properties>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>

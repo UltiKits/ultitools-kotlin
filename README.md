@@ -25,6 +25,7 @@ Early scaffold. The runtime integration is waiting for the framework's single ex
 | AOP diagnostics | `AopDiagnostics` | Explains Kotlin's final-by-default rule and refuses `suspend` advice with a readable finding |
 | Object usage checks | `ObjectUsageChecks` | Reports `object` module main classes, `@ConfigEntity` and `@Configuration`, which the container extension cannot serve; component objects are accepted |
 | Aggregate test check | `KotlinShapeAssertions` | One call runs every check over a set of classes and fails with all findings, for a module's own test suite or build step |
+| JUnit 5 bridge | `@CheckKotlinShapes` + `KotlinShapeExtension` | Declarative shape verification for a test class; JUnit API is a provided dependency |
 | Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
 
 The checks return structured findings; callers decide whether to fail a build, a module load or a test.
@@ -59,7 +60,8 @@ The group coordinate is provisional until the maintainer confirms whether the li
 
 | ultitools-kotlin | Minimum UltiTools-API | Kotlin | Runtime extension |
 |---|---|---|---|
-| 0.1.x | 7.5.0-SNAPSHOT+ | 2.5 | `BeanInstantiationExtension` (pending) |
+| 0.1.x (checks, coroutine bridges) | 7.4.0+ | 2.5 | not required |
+| 0.1.x (runtime extension) | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | pending |
 
 The full matrix and the framework surface used are in [`COMPATIBILITY.md`](COMPATIBILITY.md).
 Usage examples are in [`docs/USAGE.md`](docs/USAGE.md); changes are listed in

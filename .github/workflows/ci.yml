@@ -10,9 +10,17 @@ permissions:
 
 jobs:
   build:
-    name: Build and test
+    name: Build and test (${{ matrix.framework }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - framework: 7.5-SNAPSHOT
+            profile: ''
+          - framework: 7.4.0
+            profile: '-Pframework-7.4.0'
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -30,4 +38,4 @@ jobs:
           key: maven-${{ runner.os }}-${{ hashFiles('pom.xml') }}
 
       - name: Build and verify
-        run: mvn -B verify
+        run: mvn -B verify ${{ matrix.profile }}
