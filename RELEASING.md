@@ -47,7 +47,10 @@ The plugin and the processor are build-time artifacts; they are not shaded into 
 
 Check that the three library JARs exist under `build/libs/`, that the library and KSP publications
 land under `~/.m2/repository/com/ultikits/`, and that the library JAR has no `kotlin/**` entries (it
-depends on the standard library, it does not shade it).
+depends on the standard library, it does not shade it). Also check that the JAR contains
+`META-INF/services/com.ultikits.ultitools.context.BeanInstantiationExtension` naming
+`com.ultikits.ultitools.kotlin.runtime.UltiToolsKotlinExtension`; without it the runtime adapter is
+never discovered.
 
 ## Publishing to Maven Central (later)
 

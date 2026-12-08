@@ -15,6 +15,9 @@
 - `ext/TextExtensions.kt`: `messages.text("key", "name" to value)` argument pairs.
 - `coroutines/ModuleCoroutineScope.kt` and `KotlinModule`: a module-lifetime coroutine scope,
   cancelled on unload, with a logger-backed exception handler and an async dispatcher.
+- `runtime/UltiToolsKotlinExtension`: the `BeanInstantiationExtension` provider for Kotlin `object`
+  beans and default-argument constructors, registered through `META-INF/services` and discovered by
+  the framework's module-scoped `ServiceLoader`.
 - `SuspendCallbackChecks`: reports `suspend` methods the framework invokes reflectively
   (`@CmdMapping`, `@Scheduled`, `@PostConstruct`, `@PreDestroy`, `@Autowired`), with the
   `SUSPEND_CALLBACK` finding kind.
@@ -43,6 +46,8 @@
 - `paper-api` is a `compileOnly` dependency because the GUI/item/command DSL names Paper,
   Adventure and Brigadier types; it remains a test dependency and is still not shaded.
 - The project builds with Gradle; the Maven `pom.xml`, wrapper and release profile are gone.
+- The minimum UltiTools-API version is now 7.5.0, because the runtime adapter names
+  `BeanInstantiationExtension` (`@since 7.5.0`). 0.1.x remains the 7.4.0 line without the adapter.
 - Development version is `0.2.0-SNAPSHOT` after the `0.1.0` JitPack tag.
 
 ### Fixed
@@ -52,8 +57,8 @@
 
 ### Pending
 
-- `BeanInstantiationExtension` runtime integration, blocked on the framework interface
-  ([#1](https://github.com/UltiKits/ultitools-kotlin/issues/1)).
+- `@Autowired` constructor/method injection remains a framework issue; it is not part of the
+  `BeanInstantiationExtension` adapter.
 
 ## 0.1.0 — 2026-12-08
 
@@ -78,6 +83,6 @@
 
 ### Pending
 
-- `BeanInstantiationExtension` runtime integration, blocked on the framework interface
-  ([#1](https://github.com/UltiKits/ultitools-kotlin/issues/1)).
+- `@Autowired` constructor/method injection remains a framework issue; it is not part of the
+  `BeanInstantiationExtension` adapter.
 - Publishing coordinates and the first release.

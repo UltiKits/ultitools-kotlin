@@ -4,7 +4,7 @@ import java.lang.reflect.Constructor
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The decisions the framework extension point will delegate to. */
+/** The decisions the framework extension point delegates to. */
 class KotlinInstantiationTest {
 
     /** Every parameter has a default, so Kotlin emits a no-arg constructor and a bridge. */

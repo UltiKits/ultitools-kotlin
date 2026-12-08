@@ -9,16 +9,13 @@ framework so the core stays Kotlin-free. The direction is recorded in
 ## Status
 
 `0.2.0` provides the runtime checks, diagnostics, JUnit bridge, coroutine bridges, the Kotlin-first
-helper layer, a Gradle plugin and KSP compile-time checks. The runtime integration is waiting for the
-framework's single extension point, `BeanInstantiationExtension`, planned for UltiTools-API 7.5.0.
-Until that interface ships:
+helper layer, a Gradle plugin, KSP compile-time checks and the runtime
+`BeanInstantiationExtension` adapter for UltiTools-API 7.5.0+. The adapter serves Kotlin `object`
+beans through `INSTANCE` and removes Kotlin's default-argument bridge from the container's
+constructor candidates; see [`docs/RUNTIME.md`](docs/RUNTIME.md).
 
-- the checks, helpers, coroutine bridges and the Gradle/KSP tooling in this repository are usable as a
-  library and in builds;
-- the `BeanInstantiationExtension` implementation is documented in [`docs/RUNTIME.md`](docs/RUNTIME.md)
-  and tracked in [#1](https://github.com/UltiKits/ultitools-kotlin/issues/1); it will be added once
-  the interface is on the framework's main line;
-- no runtime code changes are needed in UltiTools-API for the checks to work.
+The library does not change UltiTools-API's constructor-selection rules, and the adapter is scoped
+to a module's own class loader through `ServiceLoader`.
 
 ## What it provides
 
@@ -36,6 +33,7 @@ Until that interface ships:
 | JUnit 5 bridge | `@CheckKotlinShapes`, `@CheckKotlinModule` + extensions | Declarative shape verification for a test class, including a module's `@ContextEntry` |
 | Coroutine bridges | `coroutines/Coroutines.kt` | `TaskContext` as a dispatcher or scope; `transactionAsync` runs a blocking transaction on `Dispatchers.IO` and suspends the caller |
 | Module base class | `KotlinModule` | module-lifetime coroutine scope, cancelled on unload; `ModuleCoroutineScope` for the plain base class |
+| Runtime bean integration | `UltiToolsKotlinExtension` | `BeanInstantiationExtension` provider: Kotlin `object` beans and default-argument constructors in the container; requires UltiTools-API 7.5.0+ |
 | Typed columns and queries | `ext/DataExtensions.kt` | `MyEntity::message eq "hi"`, typed `where`/`orderBy`, `firstOrNull`, `operator[id]`, `withIo` |
 | Kotlin accessors | `ext/PluginExtensions.kt` | reified `config<T>()`/`dataOperator<T>()`, plus `scheduler`, `messages` and `eventBus` |
 | Event helpers | `ext/EventExtensions.kt` | reified `eventBus.subscribe<MyEvent> { ... }` |
@@ -91,15 +89,17 @@ plugins {
 }
 
 ultitoolsKotlin {
-    frameworkVersion = "7.5.0"
+    frameworkVersion = "7.5.0-SNAPSHOT"
     paperVersion = "26.3.build.258-stable"
     shapeChecks = true
 }
 ```
 
 The plugin applies Kotlin JVM and all-open, adds UltiTools-API and Paper as `compileOnly`, adds this
-library as `implementation`, and applies KSP with the compile-time shape checks. `shapeChecks = false`
-turns the processor off while keeping the rest. Set `manageRepositories = true` if the plugin should
+library as `implementation`, and applies KSP with the compile-time shape checks. The framework line
+is still `7.5.0-SNAPSHOT`; change the version to `7.5.0` once that release is available. The plugin
+rejects a `frameworkVersion` below 7.5.0. `shapeChecks = false` turns the processor off while keeping
+the rest. Set `manageRepositories = true` if the plugin should
 add the framework and Paper repositories; leaving it `false` (the default) keeps Gradle's
 `FAIL_ON_PROJECT_REPOS` setting intact.
 
@@ -109,11 +109,11 @@ directly. The version catalog and `docs/USAGE.md` show the coordinates.
 
 ## Supported shapes
 
-- Container beans written as Kotlin classes, including classes with default arguments, through the
-  framework extension point once it exists.
-- `object` declarations **as container beans only**: the extension point returns `INSTANCE`. A module
-  main class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as an `object` is not
-  supported and is documented as a limitation.
+- Container beans written as Kotlin classes, including classes with default arguments. The
+  runtime extension filters Kotlin's synthetic bridge so the container selects the real constructor.
+- `object` declarations **as container beans only**: the extension returns `INSTANCE`. A module main
+  class, `@ConfigEntity`, `@Configuration` or `@ContextEntry` written as an `object` is not supported
+  and is documented as a limitation.
 - Kotlin `@Table` entities as normal classes with `var` properties, defaults for every property and a
   no-arg constructor. A `val` column, a delegated property or a primary-constructor-only entity is
   refused with a diagnostic instead of silently losing writes.
@@ -122,9 +122,8 @@ directly. The version catalog and `docs/USAGE.md` show the coordinates.
 
 | ultitools-kotlin | Minimum UltiTools-API | Kotlin | Gradle | Runtime extension |
 |---|---|---|---|---|
-| 0.2.x (library, Gradle plugin, KSP) | 7.4.0+ | 2.5 | 8.14 – 9.8.1 | not required |
-| 0.1.x (checks, coroutine bridges) | 7.4.0+ | 2.5 | n/a (Maven) | not required |
-| 0.1.x / 0.2.x (runtime extension) | 7.5.0+ with `BeanInstantiationExtension` | 2.5 | — | pending |
+| 0.2.x (library, Gradle plugin, KSP) | 7.5.0+ | 2.5 | 8.14 – 9.8.1 | included (`BeanInstantiationExtension`) |
+| 0.1.x (checks, coroutine bridges) | 7.4.0+ | 2.5 | n/a (Maven) | not included |
 
 The full matrix, artifact coordinates and the framework surface used are in
 [`COMPATIBILITY.md`](COMPATIBILITY.md). Usage examples are in [`docs/USAGE.md`](docs/USAGE.md);
@@ -145,7 +144,6 @@ version catalog.
 
 ```bash
 ./gradlew buildAll
-./gradlew buildAll -PultitoolsVersion=7.4.0
 ```
 
 ## Limitations
@@ -154,14 +152,17 @@ version catalog.
   code and no Kotlin-specific AOP diagnostics; everything Kotlin-specific lives here.
 - `@Autowired` constructor/method injection is a framework issue tracked separately, not a Kotlin feature
   of this library.
+- A Kotlin `object` bean is served as-is and gets no AOP subclass, so an advised object bean should
+  be a class instead.
 - A `suspend` method cannot be a `@CmdMapping` command body, a `@Scheduled` task, a lifecycle callback
   or an `@Autowired` method: the framework invokes those reflectively and supplies no `Continuation`.
   `SuspendCallbackChecks` (or KSP) reports the shape with the Kotlin remedy.
 - The KSP processor needs a Gradle/KSP consumer. A Maven consumer keeps using the runtime checks and
   the JUnit bridge.
 - Kotlin runtime packaging is a decision for this library: it is not shaded into UltiTools-API.
-  Each consumer bundles the library and `kotlin-stdlib`; see [`docs/PACKAGING.md`](docs/PACKAGING.md)
-  for the decision and the "do not relocate `kotlin.*`" rule.
+  Each consumer bundles the library and `kotlin-stdlib`; service-file merging must be enabled when
+  shading so the `BeanInstantiationExtension` descriptor survives. See
+  [`docs/PACKAGING.md`](docs/PACKAGING.md) for the decision and the "do not relocate `kotlin.*`" rule.
 
 ## License
 

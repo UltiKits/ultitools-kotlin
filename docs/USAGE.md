@@ -10,7 +10,7 @@ plugins {
 }
 
 ultitoolsKotlin {
-    frameworkVersion = "7.5.0"
+    frameworkVersion = "7.5.0-SNAPSHOT"
     paperVersion = "26.3.build.258-stable"
     shapeChecks = true
 }
@@ -21,7 +21,8 @@ It applies Kotlin JVM and the all-open compiler plugin, opens the framework's AO
 UltiTools-API and Paper as `compileOnly`, adds this library as `implementation`, and applies KSP
 with the compile-time shape checks. The JVM target defaults to 25.
 
-The plugin pins Kotlin 2.5.0 through its own classpath. A project that needs another Kotlin
+The plugin pins Kotlin 2.5.0 through its own classpath and rejects a `frameworkVersion` below 7.5.0
+(the runtime adapter needs `BeanInstantiationExtension`). A project that needs another Kotlin
 version should apply `kotlin("jvm")` itself, use the manual recipe below and add the library/KSP
 dependencies directly. The plugin does not add repositories unless `manageRepositories = true`;
 that is deliberate, so a consumer's `FAIL_ON_PROJECT_REPOS` setting keeps working.
@@ -298,6 +299,36 @@ scope.close()
 dispatcher borrowed from the framework, because the framework owns that executor and retires it
 with the module.
 
+## Runtime bean integration
+
+With UltiTools-API 7.5.0+, the library JAR registers a `BeanInstantiationExtension` provider, so
+the framework's container can use Kotlin declarations directly:
+
+```kotlin
+@Service
+object ClockService {
+    fun now(): Instant = Instant.now()
+}
+
+@Service
+class GreetingService(val prefix: String = "Hello") {
+    fun greet(name: String) = "$prefix, $name"
+}
+```
+
+The first bean is served through the object's `INSTANCE`; for the second, the extension removes
+Kotlin's synthetic default-argument bridge so the container selects the real constructor. An object
+bean is used as-is and gets no AOP subclass, so `@Transactional` / `@ExceptionCatch` advice needs a
+class bean. No
+registration code is needed: discovery is through the module's own class loader and the
+`META-INF/services/com.ultikits.ultitools.context.BeanInstantiationExtension` file in this library.
+If the module shades the library, preserve service files (`ServicesResourceTransformer` for Maven
+Shade, `mergeServiceFiles()` for Gradle Shadow).
+
+The extension is consulted only for container-created beans. A module main class, `@ConfigEntity`,
+`@Configuration` or `@ContextEntry` target written as an `object` is still constructed outside the
+container and is reported by the checks; see [`RUNTIME.md`](RUNTIME.md) for the exact contract.
+
 ## Message arguments
 
 ```kotlin
@@ -426,10 +457,8 @@ The `com.ultikits.kotlin` Gradle plugin applies the same recipe automatically (s
 ## What is not supported yet
 
 - A Kotlin `object` as a module main class, `@ConfigEntity`, `@Configuration` or `@ContextEntry`
-  target. Only container beans are served through the framework's planned
-  `BeanInstantiationExtension`; the checks report the other uses.
-- Runtime instantiation of Kotlin container beans and default-argument constructors, until the
-  extension interface is released. The checks and coroutine bridges work today.
+  target. Container beans are served through `BeanInstantiationExtension`; the checks report the
+  other uses.
 - `suspend` methods invoked by the framework: command bodies, scheduled tasks, lifecycle callbacks
   and `@Autowired` methods. The framework calls them reflectively and passes no `Continuation`;
   `SuspendCallbackChecks` reports the shape and the remedy is a normal `fun` that launches a

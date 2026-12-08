@@ -12,19 +12,20 @@ The maintainer's direction is recorded in
 
 ## Layers
 
-### 1. Runtime integration (waiting for the framework)
+### 1. Runtime integration
 
-The core opens one extension point, `BeanInstantiationExtension` (planned for 7.5.0), discovered per
+The core opens one extension point, `BeanInstantiationExtension` (`@since 7.5.0`), discovered per
 module/plugin class loader through `ServiceLoader`. It is consulted only where the IoC container
-instantiates a bean. The two decisions already exist, tested, as `runtime/KotlinInstantiation.kt`;
-the adapter only implements the interface and delegates:
+instantiates a bean. `runtime/KotlinInstantiation.kt` holds the two decisions and
+`runtime/UltiToolsKotlinExtension.kt` is the public provider the framework loads:
 
 - `existingInstance` returns a Kotlin `object`'s `INSTANCE` so the container uses the declaration;
 - `constructorCandidates` filters the default-argument bridge constructor Kotlin emits, so the real
   constructor is selected.
 
-The core's constructor-selection rules do not change. See [`RUNTIME.md`](RUNTIME.md) for the planned
-implementation and the exact provider file.
+The core's constructor-selection rules do not change. The provider is declared in
+`META-INF/services/com.ultikits.ultitools.context.BeanInstantiationExtension`; see
+[`RUNTIME.md`](RUNTIME.md) for the implementation and packaging rules.
 
 ### 2. Shape checks and diagnostics
 
@@ -126,8 +127,8 @@ result by reading the class, so the check and the build recipe agree without run
 
 | Row | Where it lives here |
 |---|---|
-| K-01 (bridge constructors) | `UltiToolsKotlinExtension.constructorCandidates` (runtime, pending) |
-| K-02 (object container beans) | `UltiToolsKotlinExtension.existingInstance` (runtime, pending); other `object` uses are reported by `ObjectUsageChecks` at build/test time |
+| K-01 (bridge constructors) | `KotlinInstantiation.constructorCandidates`, exposed by the runtime `UltiToolsKotlinExtension` provider |
+| K-02 (object container beans) | `KotlinInstantiation.existingInstance`, exposed by the runtime `UltiToolsKotlinExtension`; other `object` uses are reported by `ObjectUsageChecks` at build/test time |
 | K-04 (AOP diagnostics, suspend) | `AopDiagnostics`; the KSP processor applies the same rules at compile time |
 | K-05 (Kotlin detection) | `KotlinMetadata` |
 | K-06 (entity shapes) | `EntityShapeChecks`; the KSP processor applies the same rules at compile time |

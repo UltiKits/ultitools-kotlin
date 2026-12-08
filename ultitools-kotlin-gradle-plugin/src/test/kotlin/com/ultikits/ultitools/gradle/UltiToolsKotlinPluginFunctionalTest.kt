@@ -37,6 +37,34 @@ class UltiToolsKotlinPluginFunctionalTest {
         }
     }
 
+    /** The plugin refuses a framework version that predates BeanInstantiationExtension. */
+    @Test
+    fun rejectsOldFramework() {
+        writeSettings()
+        Files.writeString(
+            projectDir.resolve("build.gradle.kts"),
+            """
+            plugins {
+                id("com.ultikits.kotlin")
+            }
+
+            ultitoolsKotlin {
+                addLibrary = false
+                shapeChecks = false
+                frameworkVersion = "7.4.0"
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("help")
+            .buildAndFail()
+
+        assertThat(result.output).contains("requires UltiTools-API 7.5.0+")
+    }
+
     /** Shape checks wire KSP tasks without resolving the processor. */
     @Test
     fun appliesKspWhenShapeChecksEnabled() {
@@ -96,7 +124,7 @@ class UltiToolsKotlinPluginFunctionalTest {
                 addLibrary = false
                 shapeChecks = false
                 manageRepositories = true
-                frameworkVersion = "7.4.0"
+                frameworkVersion = "7.5.0-SNAPSHOT"
             }
             """.trimIndent(),
         )

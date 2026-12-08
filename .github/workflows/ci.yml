@@ -10,17 +10,9 @@ permissions:
 
 jobs:
   build:
-    name: Build and test (${{ matrix.framework }})
+    name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - framework: 7.5-SNAPSHOT
-            property: ''
-          - framework: 7.4.0
-            property: '-PultitoolsVersion=7.4.0'
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -35,7 +27,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build and verify
-        run: ./gradlew buildAll ${{ matrix.property }} --no-daemon
+        run: ./gradlew buildAll --no-daemon
 
   example:
     name: Example module

@@ -59,6 +59,16 @@ module: the plugin runs in Gradle's plugin classpath, and the processor runs in 
 compiler plugin applied by the build (`docs/USAGE.md`, "Build setup: all-open" or the Gradle plugin);
 it changes the compiled bytecode only and adds nothing to the shaded runtime.
 
+The library also registers `com.ultikits.ultitools.kotlin.runtime.UltiToolsKotlinExtension` in
+`META-INF/services/com.ultikits.ultitools.context.BeanInstantiationExtension`, which is how the
+framework finds the runtime adapter. The descriptor must be in the **module's own JAR or compiled
+class directory**, because the framework reads that code source rather than an arbitrary classpath
+JAR; shading the library puts it there. A shade configuration must preserve that file: enable Maven
+Shade's `ServicesResourceTransformer` or Gradle Shadow's `mergeServiceFiles()`. If the descriptor is
+overwritten, Kotlin `object` beans and default-argument constructors silently fall back to the
+container's Java rules while the rest of the library keeps working; the runtime adapter test catches
+a missing descriptor only in this repository's own build.
+
 ## Do not relocate `kotlin.*`
 
 Kotlin metadata, reflection and the compiler's own checks assume the `kotlin` package names. A

@@ -1,6 +1,7 @@
 package com.ultikits.ultitools.gradle
 
 import com.google.devtools.ksp.gradle.KspExtension
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.compile.JavaCompile
@@ -54,6 +55,7 @@ class UltiToolsKotlinPlugin : Plugin<Project> {
         )
 
         project.afterEvaluate {
+            requireSupportedFramework(extension.frameworkVersion.get())
             if (extension.addLibrary.get()) {
                 project.dependencies.add(
                     "implementation",
@@ -90,6 +92,18 @@ class UltiToolsKotlinPlugin : Plugin<Project> {
             .forEach { configuration ->
                 project.dependencies.add(configuration.name, notation)
             }
+    }
+
+    private fun requireSupportedFramework(version: String) {
+        val parts = version.substringBefore('-').split('.')
+        val major = parts.getOrNull(0)?.toIntOrNull() ?: return
+        val minor = parts.getOrNull(1)?.toIntOrNull() ?: return
+        if (major < 7 || (major == 7 && minor < 5)) {
+            throw GradleException(
+                "The com.ultikits.kotlin plugin requires UltiTools-API 7.5.0+, but frameworkVersion is " +
+                    "'$version'. Use the 0.1.x library for the 7.4.0 line.",
+            )
+        }
     }
 
     private companion object {

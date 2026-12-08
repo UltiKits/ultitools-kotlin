@@ -4,11 +4,11 @@ import com.ultikits.ultitools.kotlin.KotlinMetadata
 import java.lang.reflect.Constructor
 
 /**
- * The two decisions the framework's `BeanInstantiationExtension` will delegate to.
+ * The two decisions the framework's `BeanInstantiationExtension` delegates to.
  *
- * Keeping them here as plain functions has two purposes: they are testable today, before the
- * interface exists, and the adapter that implements the interface stays a two-line delegation with
- * no logic of its own to review twice.
+ * Keeping them here as plain functions keeps them testable without a framework container, and the
+ * adapter that implements the interface stays a two-line delegation with no logic of its own to
+ * review twice.
  *
  * These functions are written for the extension point's contract:
  *
@@ -17,6 +17,9 @@ import java.lang.reflect.Constructor
  * - `constructorCandidates` filters the default-argument bridge out of the candidate list and
  *   otherwise preserves the input order. It never adds a constructor and never changes the
  *   framework's selection rules; filtering an empty list is an empty list.
+ *
+ * [UltiToolsKotlinExtension] is the public provider the framework discovers through
+ * `META-INF/services`; these functions remain the place to test the decisions.
  */
 object KotlinInstantiation {
 
