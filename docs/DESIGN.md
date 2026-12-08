@@ -16,7 +16,8 @@ The maintainer's direction is recorded in
 
 The core opens one extension point, `BeanInstantiationExtension` (planned for 7.5.0), discovered per
 module/plugin class loader through `ServiceLoader`. It is consulted only where the IoC container
-instantiates a bean:
+instantiates a bean. The two decisions already exist, tested, as `runtime/KotlinInstantiation.kt`;
+the adapter only implements the interface and delegates:
 
 - `existingInstance` returns a Kotlin `object`'s `INSTANCE` so the container uses the declaration;
 - `constructorCandidates` filters the default-argument bridge constructor Kotlin emits, so the real

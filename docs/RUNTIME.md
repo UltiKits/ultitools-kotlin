@@ -26,7 +26,7 @@ constructor-selection rules do not change.
 ## Planned implementation
 
 ```kotlin
-package com.ultikits.ultitools.kotlin
+package com.ultikits.ultitools.kotlin.runtime
 
 import com.ultikits.ultitools.context.BeanInstantiationExtension
 import java.lang.reflect.Constructor
@@ -34,15 +34,19 @@ import java.lang.reflect.Constructor
 class UltiToolsKotlinExtension : BeanInstantiationExtension {
 
     override fun existingInstance(declaredType: Class<*>): Any? =
-        KotlinMetadata.objectInstance(declaredType)
+        KotlinInstantiation.existingInstance(declaredType)
 
     override fun constructorCandidates(
         declaredType: Class<*>,
         instantiatedType: Class<*>,
         candidates: List<Constructor<*>>,
-    ): List<Constructor<*>> = candidates.filterNot(KotlinMetadata::isDefaultArgumentBridge)
+    ): List<Constructor<*>> =
+        KotlinInstantiation.constructorCandidates(declaredType, instantiatedType, candidates)
 }
 ```
+
+`KotlinInstantiation` already exists and is tested (5 tests) in `com.ultikits.ultitools.kotlin.runtime`, so the
+adapter has no logic of its own: it only names the interface the framework will publish.
 
 The provider file will be
 `src/main/resources/META-INF/services/com.ultikits.ultitools.context.BeanInstantiationExtension`
