@@ -57,9 +57,13 @@ The group coordinate is provisional until the maintainer confirms whether the li
 
 ## Compatibility
 
-| ultitools-kotlin | Minimum UltiTools-API | Runtime extension |
-|---|---|---|
-| 0.1.x | 7.5.0 | `BeanInstantiationExtension` (pending) |
+| ultitools-kotlin | Minimum UltiTools-API | Kotlin | Runtime extension |
+|---|---|---|---|
+| 0.1.x | 7.5.0-SNAPSHOT+ | 2.5 | `BeanInstantiationExtension` (pending) |
+
+The full matrix and the framework surface used are in [`COMPATIBILITY.md`](COMPATIBILITY.md).
+Usage examples are in [`docs/USAGE.md`](docs/USAGE.md); changes are listed in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Development
 
